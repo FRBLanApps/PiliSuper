@@ -177,9 +177,7 @@ class _LaterNavBarPageState extends State<LaterNavBarPage>
             controller: _tabController,
             tabs: LaterViewType.values.map((item) {
               final count = _baseCtr.counts[item.index];
-              return Tab(
-                text: '${item.title}${count != -1 ? '($count)' : ''}',
-              );
+              return Tab(text: '${item.title}${count != -1 ? '($count)' : ''}');
             }).toList(),
             onTap: (_) {
               if (!_tabController.indexIsChanging) {
@@ -220,7 +218,10 @@ class _LaterNavBarPageState extends State<LaterNavBarPage>
                   ..onReload(),
                 borderRadius: const BorderRadius.all(Radius.circular(20)),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   child: Text.rich(
                     style: TextStyle(fontSize: 14, height: 1, color: color),
                     strutStyle: const StrutStyle(

@@ -206,8 +206,62 @@ jobs:
       - name: Apply Patches
         run: python3 tool/build/patch.py android
 
-      - name: Resolve Flutter dependencies
-        run: flutter pub get
+      # The locked media-kit fork downloads mutable "vnext" assets while checking
+      # them against hashes for an older build. Patch only that dependency to the
+      # immutable upstream v1.1.7 assets. Fail closed if the locked source changes.
+      - name: Pin Android libmpv assets
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from urllib.parse import unquote, urlparse
+
+          config = json.loads(Path(".dart_tool/package_config.json").read_text(encoding="utf-8"))
+          package = next(
+              (item for item in config["packages"]
+               if item["name"] == "media_kit_libs_android_video"),
+              None,
+          )
+          if package is None:
+              raise SystemExit("media_kit_libs_android_video is missing from package_config.json")
+
+          uri = urlparse(package["rootUri"])
+          package_root = (
+              Path(unquote(uri.path))
+              if uri.scheme == "file"
+              else (Path(".dart_tool") / unquote(package["rootUri"])).resolve()
+          )
+          gradle_file = package_root / "android" / "build.gradle"
+          source = gradle_file.read_text(encoding="utf-8")
+
+          replacements = {
+              "https://github.com/bggRGjQaUbCoE/libmpv-android-video-build/releases/download/vnext/default-arm64-v8a.jar":
+                  "https://github.com/media-kit/libmpv-android-video-build/releases/download/v1.1.7/default-arm64-v8a.jar",
+              "https://github.com/bggRGjQaUbCoE/libmpv-android-video-build/releases/download/vnext/default-armeabi-v7a.jar":
+                  "https://github.com/media-kit/libmpv-android-video-build/releases/download/v1.1.7/default-armeabi-v7a.jar",
+              "https://github.com/bggRGjQaUbCoE/libmpv-android-video-build/releases/download/vnext/default-x86_64.jar":
+                  "https://github.com/media-kit/libmpv-android-video-build/releases/download/v1.1.7/default-x86_64.jar",
+              "2451ce9f388c67cf19e26e1f8f4caf0c":
+                  "83df25b61193af8fa815e373143ac9af",
+              "9d6caaa4d6bf660f4d9a611c4deab5af":
+                  "22e21526fefc0a2b8f17adbec9f57590",
+              "e54e49b7c87d2367c515d7c24c934fbb":
+                  "6fa26bf0459b11f1c0b0dbc29e5b940d",
+              "$buildDir/v1.1.6/": "$buildDir/v1.1.7/",
+          }
+
+          for old, new in replacements.items():
+              if old not in source:
+                  raise SystemExit(f"Refusing an unsafe patch: expected value not found: {old}")
+              source = source.replace(old, new)
+
+          if "/releases/download/vnext/" in source:
+              raise SystemExit("Mutable vnext media asset remains after patching")
+
+          gradle_file.write_text(source, encoding="utf-8")
+          print(f"Pinned immutable libmpv assets in {gradle_file}")
+          PY
 
       - name: Build release APKs
         if: ${{ inputs.build_android_release == true }}
@@ -351,11 +405,11 @@ jobs:
           python3 tool/build/prebuild.py --platform ios
           echo "VERSION=$(sed -n 's/^version: //p' pubspec.yaml)" >> "$GITHUB_ENV"
 
-      - name: Apply Patches
-        run: python3 tool/build/patch.py ios
-
       - name: Resolve Flutter dependencies
         run: flutter pub get
+
+      - name: Apply Patches
+        run: python3 tool/build/patch.py ios
 
       - name: Build IPA
         env:
@@ -415,11 +469,11 @@ jobs:
           python3 tool/build/prebuild.py --platform macos
           echo "VERSION=$(sed -n 's/^version: //p' pubspec.yaml)" >> "$GITHUB_ENV"
 
-      - name: Apply Patches
-        run: python3 tool/build/patch.py macos
-
       - name: Resolve Flutter dependencies
         run: flutter pub get
+
+      - name: Apply Patches
+        run: python3 tool/build/patch.py macos
 
       - name: Build macOS archive
         env:
@@ -496,13 +550,13 @@ jobs:
           python tool/build/prebuild.py --platform windows
           echo "VERSION=$(sed -n 's/^version: //p' pubspec.yaml)" >> "$GITHUB_ENV"
 
-      - name: Apply Patches
-        shell: bash
-        run: python tool/build/patch.py windows
-
       - name: Resolve Flutter dependencies
         shell: bash
         run: flutter pub get
+
+      - name: Apply Patches
+        shell: bash
+        run: python tool/build/patch.py windows
 
       - name: Build portable Windows archive
         if: ${{ inputs.build_windows_portable == true }}
@@ -564,7 +618,7 @@ jobs:
             clang cmake ninja-build pkg-config \
             libgtk-3-dev libayatana-appindicator3-dev \
             libasound2-dev libmpv-dev libjson-glib-dev \
-            rpm patchelf webkit2gtk-4.1 \
+            rpm patchelf libwebkit2gtk-4.1-dev \
             gcc g++ autoconf automake debhelper \
             glslang-dev ladspa-sdk xutils-dev \
             libarchive-dev libbluray-dev libbs2b-dev libcaca-dev \
@@ -582,7 +636,7 @@ jobs:
             linux-libc-dev nasm wayland-protocols python3-docutils \
             x11proto-core-dev zlib1g-dev libfdk-aac-dev libtheora-dev \
             libwebp-dev unixodbc-dev libpq-dev libxxhash-dev libaom-dev \
-            libgtk-3-0 libblkid1 liblzma5
+            libgtk-3-0 libblkid1 liblzma5 elfutils
 
       - uses: subosito/flutter-action@v2
         with:
@@ -612,11 +666,11 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Apply Patches
-        run: python3 tool/build/patch.py linux
-
       - name: Resolve Flutter dependencies
         run: flutter pub get
+
+      - name: Apply Patches
+        run: python3 tool/build/patch.py linux
 
       - name: Build Linux bundle
         run: python3 tool/build/build_linux.py
@@ -701,7 +755,7 @@ jobs:
     container: archlinux:base-devel
     steps:
       - name: Install job dependencies
-        run: pacman -Syu --noconfirm git python zstd gtk3 mpv libayatana-appindicator
+        run: pacman -Syu --noconfirm git python zstd gtk3 mpv json-glib webkit2gtk-4.1 libayatana-appindicator
 
       - uses: actions/checkout@v6
         with:
