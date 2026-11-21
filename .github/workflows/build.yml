@@ -636,7 +636,7 @@ jobs:
             linux-libc-dev nasm wayland-protocols python3-docutils \
             x11proto-core-dev zlib1g-dev libfdk-aac-dev libtheora-dev \
             libwebp-dev unixodbc-dev libpq-dev libxxhash-dev libaom-dev \
-            libgtk-3-0 libblkid1 liblzma5
+            libgtk-3-0 libblkid1 liblzma5 elfutils
 
       - uses: subosito/flutter-action@v2
         with:

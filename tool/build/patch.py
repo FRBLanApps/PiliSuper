@@ -26,7 +26,7 @@ COMMON_PATCHES = [
     "scroll_position.patch", "scrollable.patch", "scrollable_gesture.patch",
     "draggable_scrollable_sheet.patch", "scaffold.patch", "text.patch",
     "text_painter.patch", "sliver.patch", "refresh_indicator.patch",
-    "double_tap_gesture.patch",
+    "double_tap_gesture.patch", "media_query.patch",
 ]
 ANDROID_PATCHES = ["bottom_sheet_android.patch", "scroll_view.patch", "navigator.patch"]
 IOS_PROJECT_PATCHES = ["bottom_sheet_ios_piliplus.patch", "geetest_ios.patch"]

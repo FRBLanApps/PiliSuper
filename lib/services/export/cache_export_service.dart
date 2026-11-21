@@ -6,7 +6,7 @@ import 'dart:isolate';
 import 'package:PiliPlus/grpc/bilibili/community/service/dm/v1.pb.dart'
     show DmSegMobileReply;
 import 'package:PiliPlus/models/common/export_mode.dart';
-import 'package:PiliPlus/models/common/video/audio_quality.dart';
+import 'package:PiliPlus/models/common/video/base_quality.dart';
 import 'package:PiliPlus/models_new/download/bili_download_entry_info.dart';
 import 'package:PiliPlus/models_new/download/bili_download_media_file_info.dart';
 import 'package:PiliPlus/utils/ass_utils.dart';

@@ -41,6 +41,7 @@ class PatchTests(unittest.TestCase):
             "sliver.patch",
             "refresh_indicator.patch",
             "double_tap_gesture.patch",
+            "media_query.patch",
         ]
 
         # When
