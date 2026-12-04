@@ -332,6 +332,9 @@ class MainController extends GetxController
             .home => homeController.showRefresh(),
             .dynamics => dynamicController.showRefresh(),
             .mine => null,
+            // fork 新增的 history / fav / download / subscription / later 页面
+            // 没有双击刷新处理器，与 .mine 保持一致。
+            _ => null,
           },
         );
       } else {

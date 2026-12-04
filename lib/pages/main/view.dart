@@ -153,9 +153,12 @@ class _MainAppState extends PopScopeState<MainApp>
     // On portrait phones, cap bottom bar to 6 items.
     // Tablets, landscape, and sidebar are unlimited.
     const int _portraitPhoneMaxNavItems = 6;
-    final isPortraitPhone = !context.isTablet && context.isPortrait;
+    final isPortraitPhone =
+        !MediaQuery.isTabletOf(context) && MediaQuery.isPortraitOf(context);
     final navBars = isPortraitPhone
-        ? _mainController.navigationBars.take(_portraitPhoneMaxNavItems).toList()
+        ? _mainController.navigationBars
+              .take(_portraitPhoneMaxNavItems)
+              .toList()
         : _mainController.navigationBars;
     // On portrait phones, shorten '稍后再看' → '待看' to save space.
     String labelOf(NavigationBarType e) =>
