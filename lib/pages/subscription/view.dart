@@ -1,3 +1,5 @@
+import 'package:PiliPlus/common/widgets/appbar/appbar.dart';
+import 'package:PiliPlus/common/widgets/flutter/pop_scope.dart';
 import 'package:PiliPlus/common/widgets/flutter/refresh_indicator.dart';
 import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
@@ -22,22 +24,49 @@ class _SubPageState extends State<SubPage> with GridMixin {
 
   @override
   Widget build(BuildContext context) {
-    return SimpleScaffold(
-      appBar: AppBar(title: const Text('我的订阅')),
-      body: refreshIndicator(
-        onRefresh: _subController.onRefresh,
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            ViewSliverSafeArea(
-              sliver: Obx(
-                () => _buildBody(_subController.loadingState.value),
-              ),
+    return Obx(() {
+      final enableMultiSelect = _subController.enableMultiSelect.value;
+      return popScope(
+        canPop: !enableMultiSelect,
+        onPopInvokedWithResult: (didPop, result) {
+          if (enableMultiSelect) {
+            _subController.handleSelect();
+          }
+        },
+        child: SimpleScaffold(
+          appBar: MultiSelectAppBarWidget(
+            visible: enableMultiSelect,
+            ctr: _subController,
+            child: AppBar(
+              title: const Text('我的订阅'),
+              actions: [
+                IconButton(
+                  tooltip: '批量删除',
+                  onPressed: () {
+                    _subController.enableMultiSelect.value = true;
+                  },
+                  icon: const Icon(Icons.checklist_outlined),
+                ),
+                const SizedBox(width: 6),
+              ],
             ),
-          ],
+          ),
+          body: refreshIndicator(
+            onRefresh: _subController.onRefresh,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                ViewSliverSafeArea(
+                  sliver: Obx(
+                    () => _buildBody(_subController.loadingState.value),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-      ),
-    );
+      );
+    });
   }
 
   Widget _buildBody(LoadingState<List<SubItemModel>?> loadingState) {
@@ -55,6 +84,8 @@ class _SubPageState extends State<SubPage> with GridMixin {
                   return SubItem(
                     item: item,
                     cancelSub: () => _subController.cancelSub(item),
+                    enableMultiSelect: _subController.enableMultiSelect.value,
+                    onSelect: () => _subController.onSelect(item),
                   );
                 },
                 itemCount: response.length,

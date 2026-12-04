@@ -2,6 +2,7 @@ import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/badge.dart';
 import 'package:PiliPlus/common/widgets/image/image_save.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
+import 'package:PiliPlus/common/widgets/select_mask.dart';
 import 'package:PiliPlus/models_new/sub/sub/list.dart';
 import 'package:PiliPlus/pages/subscription_detail/view.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
@@ -13,22 +14,33 @@ import 'package:material_ui/material_ui.dart';
 class SubItem extends StatelessWidget {
   final SubItemModel item;
   final VoidCallback cancelSub;
+  final bool enableMultiSelect;
+  final VoidCallback? onSelect;
+
   const SubItem({
     super.key,
     required this.item,
     required this.cancelSub,
+    this.enableMultiSelect = false,
+    this.onSelect,
   });
 
   void onLongPress() => imageSaveDialog(title: item.title, cover: item.cover);
 
   @override
   Widget build(BuildContext context) {
-    String heroTag = Utils.makeHeroTag(item.id);
+    final heroTag = Utils.makeHeroTag(item.id);
     final label = item.type2Label;
+    final onLongPress = enableMultiSelect
+        ? this.onLongPress
+        : onSelect;
+
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        onTap: () => onPushSub(label, heroTag, item),
+        onTap: enableMultiSelect
+            ? onSelect
+            : () => onPushSub(label, heroTag, item),
         onLongPress: onLongPress,
         onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
         child: Padding(
@@ -40,8 +52,8 @@ class SubItem extends StatelessWidget {
                 aspectRatio: Style.aspectRatio,
                 child: LayoutBuilder(
                   builder: (context, boxConstraints) {
-                    double maxWidth = boxConstraints.maxWidth;
-                    double maxHeight = boxConstraints.maxHeight;
+                    final maxWidth = boxConstraints.maxWidth;
+                    final maxHeight = boxConstraints.maxHeight;
                     return Stack(
                       clipBehavior: Clip.none,
                       children: [
@@ -58,13 +70,19 @@ class SubItem extends StatelessWidget {
                           top: 6,
                           text: label,
                         ),
+                        Positioned.fill(
+                          child: selectMask(
+                            Theme.of(context).colorScheme,
+                            item.checked,
+                          ),
+                        ),
                       ],
                     );
                   },
                 ),
               ),
               const SizedBox(width: 10),
-              content(context),
+              _content(context),
             ],
           ),
         ),
@@ -72,12 +90,9 @@ class SubItem extends StatelessWidget {
     );
   }
 
-  Widget content(BuildContext context) {
+  Widget _content(BuildContext context) {
     final theme = Theme.of(context);
-    final style = TextStyle(
-      fontSize: 13,
-      color: theme.colorScheme.outline,
-    );
+    final style = TextStyle(fontSize: 13, color: theme.colorScheme.outline);
     return Expanded(
       child: Stack(
         clipBehavior: Clip.none,
@@ -91,9 +106,7 @@ class SubItem extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.start,
-                  style: const TextStyle(
-                    letterSpacing: 0.3,
-                  ),
+                  style: const TextStyle(letterSpacing: 0.3),
                 ),
               ),
               Text(

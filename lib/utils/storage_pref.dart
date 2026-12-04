@@ -33,6 +33,7 @@ import 'package:PiliPlus/plugin/pl_player/models/bottom_progress_behavior.dart';
 import 'package:PiliPlus/plugin/pl_player/models/fullscreen_mode.dart';
 import 'package:PiliPlus/plugin/pl_player/models/hwdec_type.dart';
 import 'package:PiliPlus/plugin/pl_player/models/play_repeat.dart';
+import 'package:PiliPlus/utils/ass_utils.dart' show defaultAssFontName;
 import 'package:PiliPlus/utils/device_utils.dart';
 import 'package:PiliPlus/utils/extension/iterable_ext.dart';
 import 'package:PiliPlus/utils/global_data.dart';
@@ -247,6 +248,10 @@ abstract final class Pref {
     defaultValue: AudioQuality.k192.code,
   );
 
+  /// 投屏默认画质，-1 表示跟随播放页画质
+  static int get defaultCastQa =>
+      _setting.get(SettingBoxKey.defaultCastQa, defaultValue: -1);
+
   static List<VideoDecodeFormatType> get preferCodecs {
     final codecs = _setting.get(SettingBoxKey.preferCodecs);
     if (codecs is List) {
@@ -457,6 +462,9 @@ abstract final class Pref {
 
   static bool get cdnSpeedTest =>
       _setting.get(SettingBoxKey.cdnSpeedTest, defaultValue: true);
+
+  static bool get autoSwitchCdn =>
+      _setting.get(SettingBoxKey.autoSwitchCdn, defaultValue: true);
 
   static bool get autoUpdate =>
       _setting.get(SettingBoxKey.autoUpdate, defaultValue: true);
@@ -782,6 +790,36 @@ abstract final class Pref {
   static bool get enableMYBar =>
       _setting.get(SettingBoxKey.enableMYBar, defaultValue: true);
 
+  static bool get historyInNav =>
+      (_setting.get(SettingBoxKey.navBarSort) as List?)?.contains(
+        NavigationBarType.history.index,
+      ) ??
+      false;
+
+  static bool get favInNav =>
+      (_setting.get(SettingBoxKey.navBarSort) as List?)?.contains(
+        NavigationBarType.fav.index,
+      ) ??
+      false;
+
+  static bool get downloadInNav =>
+      (_setting.get(SettingBoxKey.navBarSort) as List?)?.contains(
+        NavigationBarType.download.index,
+      ) ??
+      false;
+
+  static bool get subscriptionInNav =>
+      (_setting.get(SettingBoxKey.navBarSort) as List?)?.contains(
+        NavigationBarType.subscription.index,
+      ) ??
+      false;
+
+  static bool get laterInNav =>
+      (_setting.get(SettingBoxKey.navBarSort) as List?)?.contains(
+        NavigationBarType.later.index,
+      ) ??
+      false;
+
   static Transition get pageTransition =>
       Transition.values[_setting.get(
         SettingBoxKey.pageTransition,
@@ -1049,6 +1087,18 @@ abstract final class Pref {
   static String? get downloadPath => _setting.get(SettingBoxKey.downloadPath);
 
   static String? get imageSavePath => _setting.get(SettingBoxKey.imageSavePath);
+
+  /// 导出位置。见 `ExportTarget.decode`，为空时使用平台默认值。
+  static String? get exportPath => _setting.get(SettingBoxKey.exportPath);
+
+  /// 导出弹幕 ASS 使用的字体族名。
+  ///
+  /// 导出文件可能拿到其他设备/播放器上播放，字体是否存在取决于那一端，
+  /// 因此允许用户自行指定；留空则用当前平台的默认族名。
+  static String get exportAssFontName {
+    final value = _setting.get(SettingBoxKey.exportAssFontName) as String?;
+    return value == null || value.isEmpty ? defaultAssFontName : value;
+  }
 
   static String? get liveCdnUrl => _setting.get(SettingBoxKey.liveCdnUrl);
 

@@ -144,5 +144,5 @@ index 1ec95f9f1..e29e474e0 100644
      sdk: flutter
 +  gt3_flutter_plugin: ^0.1.0
  
+   android_file_picker: ^1.0.1
    app_links: ^7.1.1
-   archive: ^4.0.0

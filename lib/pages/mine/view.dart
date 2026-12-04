@@ -24,6 +24,7 @@ import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
+import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
@@ -96,12 +97,16 @@ class _MediaPageState extends CommonPageState<MinePage>
                     _buildUserInfo(theme, secondary),
                     _buildActions(secondary),
                     for (final tab in controller.mineTabs)
-                      switch (tab) {
-                        .favorite => Obx(_buildFav),
-                        .history => Obx(_buildHistory),
-                        .later => Obx(_buildLater),
-                        .sub => Obx(_buildSub),
-                      },
+                      if (!(tab == .favorite && Pref.favInNav) &&
+                          !(tab == .history && Pref.historyInNav) &&
+                          !(tab == .later && Pref.laterInNav) &&
+                          !(tab == .sub && Pref.subscriptionInNav))
+                        switch (tab) {
+                          .favorite => Obx(_buildFav),
+                          .history => Obx(_buildHistory),
+                          .later => Obx(_buildLater),
+                          .sub => Obx(_buildSub),
+                        },
                   ],
                 ),
               ),

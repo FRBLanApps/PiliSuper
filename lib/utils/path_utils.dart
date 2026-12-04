@@ -22,6 +22,7 @@ abstract final class PathUtils {
   static const downloadDir = 'download';
   static const subtitleDir = 'subtitles';
   static const subtitleExt = '.subtitle';
+  static const exportDir = 'export';
 
   static String buildShadersAbsolutePath(
     String baseDirectory,

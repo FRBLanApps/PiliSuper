@@ -10,6 +10,9 @@
 include: package:flutter_lints/flutter.yaml
 
 analyzer:
+  errors:
+    # Existing package imports use the historical `PiliPlus` package name.
+    package_names: ignore
   exclude:
     - lib/grpc/bilibili/**
     - lib/**/*.g.dart
@@ -18,6 +21,10 @@ analyzer:
     - linux/**
     - macos/**
     - windows/**
+    # Vendored Flutter framework sources follow Flutter's own lint policy.
+    - lib/common/widgets/flutter/**
+    # Generated JNI bindings are maintained by jnigen.
+    - lib/utils/android/bindings.g.dart
     - web/**
     - build/**
     # - lib/common/widgets/flutter/**

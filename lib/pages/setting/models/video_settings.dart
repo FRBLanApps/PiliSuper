@@ -73,6 +73,14 @@ List<SettingsModel> get videoSettings => [
     setKey: SettingBoxKey.cdnSpeedTest,
     defaultVal: true,
   ),
+  const SwitchModel(
+    title: '卡顿自动切换 CDN',
+    leading: Icon(Icons.swap_horiz_outlined),
+    subtitle:
+        '30 秒内自然卡顿 2 次以上时测速切换（seek 不计）；切换后 1 分钟内不再触发；单视频最多 2 次、15 分钟内最多 3 次，注意流量消耗',
+    setKey: SettingBoxKey.autoSwitchCdn,
+    defaultVal: true,
+  ),
   SwitchModel(
     title: '音频不跟随 CDN 设置',
     subtitle: '直接采用备用 URL，可解决部分视频无声',
@@ -121,6 +129,13 @@ List<SettingsModel> get videoSettings => [
     getSubtitle: () =>
         '当前画质：${LiveQuality.fromCode(Pref.liveQualityCellular).desc}',
     onTap: _showLiveCellularQaDialog,
+  ),
+  NormalModel(
+    title: '投屏默认画质',
+    leading: const Icon(Icons.cast_outlined),
+    getSubtitle: () =>
+        '当前画质：${Pref.defaultCastQa == -1 ? '跟随播放画质' : VideoQuality.fromCode(Pref.defaultCastQa).desc}',
+    onTap: _showCastQaDialog,
   ),
   NormalModel(
     title: '首选解码格式',
@@ -343,11 +358,31 @@ Future<void> _showLiveQaDialog(
   }
 }
 
-Future<void> _showLiveCellularQaDialog(
+Future<void> _showCastQaDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
   final res = await showDialog<int>(
+    context: context,
+    builder: (context) => SelectDialog<int>(
+      title: '投屏默认画质',
+      value: Pref.defaultCastQa,
+      values: [
+        (-1, '跟随播放画质'),
+        ...VideoQuality.values.map((e) => (e.code, e.desc)),
+      ],
+    ),
+  );
+  if (res != null) {
+    await GStorage.setting.put(SettingBoxKey.defaultCastQa, res);
+    setState();
+  }
+}
+
+Future<void> _showLiveCellularQaDialog(
+  BuildContext context,
+  VoidCallback setState,
+) async {  final res = await showDialog<int>(
     context: context,
     builder: (context) => SelectDialog<int>(
       title: '蜂窝网络直播默认画质',

@@ -13,6 +13,7 @@ import 'package:PiliPlus/models/common/sponsor_block/segment_type.dart';
 import 'package:PiliPlus/models/common/video/source_type.dart';
 import 'package:PiliPlus/models_new/download/bili_download_entry_info.dart';
 import 'package:PiliPlus/pages/common/multi_select/base.dart';
+import 'package:PiliPlus/pages/download/detail/widgets/export_sheet.dart';
 import 'package:PiliPlus/pages/download/downloading/view.dart';
 import 'package:PiliPlus/services/download/download_service.dart';
 import 'package:PiliPlus/utils/duration_utils.dart';
@@ -157,11 +158,20 @@ class DetailItem extends StatelessWidget {
                     ),
                   ],
                   DialogOption(
-                    onPressed: () =>
-                        _onUpdate(() => downloadService.updatePlayInfo(entry)),
+                    onPressed: () => _onUpdate(
+                      () => downloadService.updatePlayInfo(entry),
+                    ),
                     child: const Text('更新字幕、分段信息'),
                   ),
                 ],
+                if (entry.isCompleted)
+                  DialogOption(
+                    onPressed: () {
+                      Get.back();
+                      showExportSheet(context: context, entry: entry);
+                    },
+                    child: const Text('导出', style: TextStyle(fontSize: 14)),
+                  ),
               ],
             ),
           )

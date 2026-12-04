@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:PiliPlus/common/widgets/view_safe_area.dart';
 import 'package:PiliPlus/grpc/dyn.dart';
@@ -22,6 +21,7 @@ import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:PiliPlus/utils/update.dart';
 import 'package:collection/collection.dart';
 import 'package:easy_debounce/easy_throttle.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -229,15 +229,32 @@ class MainController extends GetxController
         (GStorage.setting.get(SettingBoxKey.navBarSort) as List?)?.fromCast();
     late final List<NavigationBarType> navigationBars;
     if (navBarSort == null || navBarSort.isEmpty) {
-      navigationBars = NavigationBarType.values;
-    } else {
-      navigationBars = navBarSort
-          .map(NavigationBarType.values.elementAt)
+      navigationBars = NavigationBarType.values
+          .where(
+            (item) => !const {
+              NavigationBarType.history,
+              NavigationBarType.fav,
+              NavigationBarType.download,
+              NavigationBarType.subscription,
+              NavigationBarType.later,
+            }.contains(item),
+          )
           .toList();
+    } else {
+      final mapped = navBarSort
+          .map((i) => NavigationBarType.values[i])
+          .toList();
+      if (mapped.length > 6) {
+        navigationBars = mapped.take(6).toList();
+        SmartDialog.showToast('底栏最多显示 6 个，已自动截断');
+      } else {
+        navigationBars = mapped;
+      }
     }
     this.navigationBars = navigationBars;
     final defPage = Pref.defaultHomePage;
-    selectedIndex.value = math.max(0, navigationBars.indexOf(defPage));
+    final defIndex = navigationBars.indexOf(defPage);
+    selectedIndex.value = defIndex < 0 ? 0 : defIndex;
   }
 
   void checkDefaultSearch([bool shouldCheck = false]) {

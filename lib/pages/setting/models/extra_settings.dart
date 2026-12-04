@@ -18,7 +18,11 @@ import 'package:PiliPlus/pages/setting/widgets/slider_dialog.dart';
 import 'package:PiliPlus/services/download/download_service.dart';
 import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/android/bindings.g.dart';
+import 'package:PiliPlus/utils/cache_manager.dart';
 import 'package:PiliPlus/utils/desktop/window_controller.dart';
+import 'package:PiliPlus/utils/device_utils.dart';
+import 'package:PiliPlus/utils/export/export_channel.dart';
+import 'package:PiliPlus/utils/export/export_target.dart';
 import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/feed_back.dart';
 import 'package:PiliPlus/utils/filtering_text.dart';
@@ -30,6 +34,12 @@ import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:PiliPlus/utils/update.dart';
 import 'package:PiliPlus/utils/utils.dart';
+import 'package:android_file_picker/android_file_picker.dart'
+    show
+        AndroidSAFAccessMode,
+        AndroidSAFGrant,
+        AndroidSAFOptions,
+        FilePickerAndroidOptions;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -61,6 +71,18 @@ List<SettingsModel> get extraSettings => [
       defaultVal: Pref.enableDocProvider,
       onChanged: AndroidHelper.updateDocProvider,
     ),
+  NormalModel(
+    title: '导出位置',
+    getSubtitle: () => exportTargetLabel,
+    leading: const Icon(Icons.drive_file_move_outline),
+    onTap: _showExportPathDialog,
+  ),
+  NormalModel(
+    title: '导出弹幕字体',
+    getSubtitle: () => Pref.exportAssFontName,
+    leading: const Icon(Icons.font_download_outlined),
+    onTap: _showExportFontDialog,
+  ),
   SplitModel(
     normalModel: const NormalModel.split(
       title: '空降助手',
@@ -327,6 +349,269 @@ void _showDownPathDialog(BuildContext context, VoidCallback setState) {
             GStorage.setting.put(SettingBoxKey.downloadPath, path);
           },
           child: const Text('设置新路径', style: TextStyle(fontSize: 14)),
+        ),
+      ],
+    ),
+  );
+}
+
+void _showExportPathDialog(BuildContext context, VoidCallback setState) {
+  Future<void> apply(ExportTarget target, {required bool persist}) async {
+    await setExportTarget(target);
+    if (persist) {
+      await GStorage.setting.put(SettingBoxKey.exportPath, target.encode());
+    } else {
+      await GStorage.setting.delete(SettingBoxKey.exportPath);
+    }
+    setState();
+  }
+
+  showDialog(
+    context: context,
+    builder: (context) => SimpleDialog(
+      clipBehavior: Clip.hardEdge,
+      contentPadding: const EdgeInsets.symmetric(vertical: 12),
+      children: [
+        DialogOption(
+          onPressed: () {
+            Get.back();
+            Utils.copyText(exportTargetLabel);
+          },
+          child: const Text('复制', style: TextStyle(fontSize: 14)),
+        ),
+        if (ExportTarget.configurable) ...[
+          DialogOption(
+            onPressed: () async {
+              Get.back();
+              await apply(
+                await ExportTarget.platformDefault(),
+                persist: false,
+              );
+            },
+            child: const Text('重置为默认', style: TextStyle(fontSize: 14)),
+          ),
+          DialogOption(
+            onPressed: () async {
+              Get.back();
+              try {
+                // SAF 仅 API 29+ 可用；更低版本让选择器返回普通路径。
+                final useSaf = Platform.isAndroid && DeviceUtils.sdkInt >= 29;
+                final picked = await FilePicker.getDirectoryPath(
+                  androidOptions: useSaf
+                      ? const FilePickerAndroidOptions(
+                          safOptions: AndroidSAFOptions(
+                            grant: AndroidSAFGrant.lifetime,
+                            accessMode: AndroidSAFAccessMode.readWrite,
+                          ),
+                        )
+                      : const AndroidOptions(),
+                );
+                if (picked == null || picked.isEmpty || picked == '/') return;
+                // 带 SAF 选项时返回 tree uri，其余情况返回文件系统路径。
+                final ExportTarget target = picked.startsWith('content://')
+                    ? SafTreeTarget(picked)
+                    : FsTarget(picked);
+                if (target is SafTreeTarget) {
+                  await ExportChannel.persistTree(target.treeUri);
+                }
+                if (!await target.isUsable()) {
+                  SmartDialog.showToast('该位置不可写入');
+                  return;
+                }
+                await apply(target, persist: true);
+              } catch (e) {
+                SmartDialog.showToast(e.toString());
+              }
+            },
+            child: const Text('设置新位置', style: TextStyle(fontSize: 14)),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+void _showExportFontDialog(BuildContext context, VoidCallback setState) {
+  var fontName = Pref.exportAssFontName;
+  showDialog(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('导出弹幕字体'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: [
+          const Text(
+            'ASS 只能指定一个字体族名，须填写播放端真实存在的名称，'
+            '否则播放器会用默认字体渲染数字与字母、仅汉字走回退，'
+            '导致同一条弹幕字体与大小不一致。\n'
+            '「黑体」属于别名，仅部分桌面环境可解析，不建议使用。\n'
+            'Android/Linux：Noto Sans CJK SC\n'
+            'Windows：Microsoft YaHei\n'
+            'macOS/iOS：PingFang SC',
+            style: TextStyle(fontSize: 13),
+          ),
+          TextFormField(
+            autofocus: true,
+            initialValue: fontName,
+            onChanged: (value) => fontName = value,
+            decoration: const InputDecoration(
+              isDense: true,
+              hintText: '留空则用当前平台默认',
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.all(Radius.circular(6)),
+              ),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: Get.back,
+          child: Text(
+            '取消',
+            style: TextStyle(color: ColorScheme.of(context).outline),
+          ),
+        ),
+        TextButton(
+          onPressed: () async {
+            Get.back();
+            final value = fontName.trim();
+            if (value.isEmpty) {
+              await GStorage.setting.delete(SettingBoxKey.exportAssFontName);
+            } else {
+              await GStorage.setting.put(
+                SettingBoxKey.exportAssFontName,
+                value,
+              );
+            }
+            setState();
+          },
+          child: const Text('确定'),
+        ),
+      ],
+    ),
+  );
+}
+
+void _showDynDialog(BuildContext context) {
+  String dynamicPeriod = Pref.dynamicPeriod.toString();
+  showDialog(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('检查周期'),
+      content: TextFormField(
+        autofocus: true,
+        initialValue: dynamicPeriod,
+        keyboardType: TextInputType.number,
+        onChanged: (value) => dynamicPeriod = value,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        decoration: const InputDecoration(suffixText: 'min'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: Get.back,
+          child: Text(
+            '取消',
+            style: TextStyle(color: ColorScheme.of(context).outline),
+          ),
+        ),
+        TextButton(
+          onPressed: () {
+            try {
+              final val = int.parse(dynamicPeriod);
+              Get.back();
+              GStorage.setting.put(SettingBoxKey.dynamicPeriod, val);
+              Get.find<MainController>().dynamicPeriod = val * 60 * 1000;
+            } catch (e) {
+              SmartDialog.showToast(e.toString());
+            }
+          },
+          child: const Text('确定'),
+        ),
+      ],
+    ),
+  );
+}
+
+void _showReplyLengthDialog(BuildContext context, VoidCallback setState) {
+  String replyLengthLimit = ReplyItemGrpc.replyLengthLimit.toString();
+  showDialog(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('评论折叠行数'),
+      content: TextFormField(
+        autofocus: true,
+        initialValue: replyLengthLimit,
+        keyboardType: TextInputType.number,
+        onChanged: (value) => replyLengthLimit = value,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        decoration: const InputDecoration(suffixText: '行'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: Get.back,
+          child: Text(
+            '取消',
+            style: TextStyle(color: ColorScheme.of(context).outline),
+          ),
+        ),
+        TextButton(
+          onPressed: () async {
+            try {
+              final val = int.parse(replyLengthLimit);
+              Get.back();
+              ReplyItemGrpc.replyLengthLimit = val == 0 ? null : val;
+              await GStorage.setting.put(SettingBoxKey.replyLengthLimit, val);
+              setState();
+            } catch (e) {
+              SmartDialog.showToast(e.toString());
+            }
+          },
+          child: const Text('确定'),
+        ),
+      ],
+    ),
+  );
+}
+
+void _showDmHeightDialog(BuildContext context, VoidCallback setState) {
+  String danmakuLineHeight = Pref.danmakuLineHeight.toString();
+  showDialog(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('弹幕行高'),
+      content: TextFormField(
+        autofocus: true,
+        initialValue: danmakuLineHeight,
+        keyboardType: const .numberWithOptions(decimal: true),
+        onChanged: (value) => danmakuLineHeight = value,
+        inputFormatters: FilteringText.decimal,
+      ),
+      actions: [
+        TextButton(
+          onPressed: Get.back,
+          child: Text(
+            '取消',
+            style: TextStyle(color: ColorScheme.of(context).outline),
+          ),
+        ),
+        TextButton(
+          onPressed: () async {
+            try {
+              final val = max(
+                1.0,
+                double.parse(danmakuLineHeight).toPrecision(1),
+              );
+              Get.back();
+              await GStorage.setting.put(SettingBoxKey.danmakuLineHeight, val);
+              setState();
+            } catch (e) {
+              SmartDialog.showToast(e.toString());
+            }
+          },
+          child: const Text('确定'),
         ),
       ],
     ),

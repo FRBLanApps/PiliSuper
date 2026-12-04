@@ -64,4 +64,6 @@ final class VideoQuality extends BaseQuality {
 
     return .fromCode(code);
   }
+
+  static VideoQuality? tryFromCode(int code) => _codeMap[code];
 }
