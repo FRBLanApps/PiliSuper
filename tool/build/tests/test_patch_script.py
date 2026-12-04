@@ -38,6 +38,8 @@ class PatchTests(unittest.TestCase):
             "text_painter.patch",
             "sliver.patch",
             "refresh_indicator.patch",
+            "double_tap_gesture.patch",
+            "media_query.patch",
         ]
 
         # When
@@ -64,10 +66,15 @@ class PatchTests(unittest.TestCase):
         )
 
     def test_common_patch_set_includes_material_dependencies(self):
-        self.assertEqual(
-            patch_script.COMMON_PATCHES[-3:],
-            ["text_painter.patch", "sliver.patch", "refresh_indicator.patch"],
-        )
+        # material_ui 补丁依赖这几个 SDK 补丁先打上；只要求存在且相对有序，
+        # 不要求它们是列表末尾（上游会继续往 COMMON_PATCHES 追加新补丁）。
+        material_dependencies = [
+            "text_painter.patch",
+            "sliver.patch",
+            "refresh_indicator.patch",
+        ]
+        positions = [patch_script.COMMON_PATCHES.index(p) for p in material_dependencies]
+        self.assertEqual(positions, sorted(positions))
 
     def test_sdk_patch_plan_matches_platform_reset_rules(self):
         self.assertTrue(patch_script.should_reset_flutter_sdk("android"))

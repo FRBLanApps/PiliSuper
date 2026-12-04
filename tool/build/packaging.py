@@ -285,6 +285,10 @@ def package_rpm(
             f"Name: {identity.package_name}\n"
             f"Version: {rpm_version}\n"
             "Release: 1%{?dist}\n"
+            # 不生成 debuginfo 子包：%install 阶段的 find-debuginfo 在新版
+            # rpm 中依赖 elfutils 的 eu-strip（ubuntu runner 未安装），且本就
+            # 无需调试信息包；同时也保证产物恰好只有一个 rpm。
+            "%global debug_package %{nil}\n"
             f"Summary: {app_name}, a third-party Bilibili client\n"
             "License: GPL-3.0-or-later\n"
             "URL: https://github.com/FRBLanApps/PiliSuper\n"

@@ -1,27 +1,27 @@
-import 'dart:async';
-
+import 'package:PiliPlus/common/widgets/button/icon_button.dart';
 import 'package:PiliPlus/common/widgets/flutter/text_field/text_field.dart';
 import 'package:PiliPlus/common/widgets/view_safe_area.dart';
 import 'package:PiliPlus/http/live.dart';
-import 'package:PiliPlus/models/common/publish_panel_type.dart';
 import 'package:PiliPlus/pages/common/publish/common_rich_text_pub_page.dart';
+import 'package:PiliPlus/pages/fans_medal/controller.dart';
+import 'package:PiliPlus/pages/fans_medal/medal_setting_mixin.dart';
 import 'package:PiliPlus/pages/live_emote/controller.dart';
 import 'package:PiliPlus/pages/live_emote/view.dart';
 import 'package:PiliPlus/pages/live_room/controller.dart';
+import 'package:PiliPlus/pages/live_room/medal/medal_mixin.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide TextField;
 
 class LiveSendDmPanel extends CommonRichTextPubPage {
-  final bool fromEmote;
   final LiveRoomController liveRoomController;
 
   const LiveSendDmPanel({
     super.key,
     super.items,
     super.onSave,
-    super.autofocus = true,
-    this.fromEmote = false,
+    super.autofocus,
+    super.panelType,
     required this.liveRoomController,
   });
 
@@ -29,28 +29,25 @@ class LiveSendDmPanel extends CommonRichTextPubPage {
   State<LiveSendDmPanel> createState() => _ReplyPageState();
 }
 
-class _ReplyPageState extends CommonRichTextPubPageState<LiveSendDmPanel> {
-  LiveRoomController get liveRoomController => widget.liveRoomController;
-
+class _ReplyPageState extends CommonRichTextPubPageState<LiveSendDmPanel>
+    with MedalSettingMixin, LiveMedalMixin {
   @override
-  void initState() {
-    super.initState();
-    if (widget.fromEmote) {
-      updatePanelType(PanelType.emoji);
-    }
-  }
+  late final LiveRoomController liveController = widget.liveRoomController;
+  @override
+  FansMedalController get medalController => liveController.medalController;
+  @override
+  ColorScheme get colorScheme => theme.colorScheme;
 
   @override
   void dispose() {
     Get.delete<LiveEmotePanelController>(
-      tag: liveRoomController.roomId.toString(),
+      tag: liveController.roomId.toString(),
     );
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return ViewSafeArea(
       child: Align(
         alignment: Alignment.bottomCenter,
@@ -63,8 +60,8 @@ class _ReplyPageState extends CommonRichTextPubPageState<LiveSendDmPanel> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ...buildInputView(theme),
-              Flexible(child: buildPanelContainer(theme, Colors.transparent)),
+              buildInputView(),
+              Flexible(child: buildPanelContainer(Colors.transparent)),
             ],
           ),
         ),
@@ -73,41 +70,54 @@ class _ReplyPageState extends CommonRichTextPubPageState<LiveSendDmPanel> {
   }
 
   @override
-  Widget? get customPanel => LiveEmotePanel(
-    onChoose: onChooseEmote,
-    roomId: liveRoomController.roomId,
-    onSendEmoticonUnique: (emote) {
-      onCustomPublish(
-        message: emote.emoticonUnique!,
-        dmType: 1,
-        emoticonOptions: '[object Object]',
-      );
-    },
+  Widget? get customPanel => DecoratedBox(
+    decoration: BoxDecoration(
+      border: Border(
+        top: BorderSide(
+          color: theme.colorScheme.outline.withValues(alpha: 0.1),
+        ),
+      ),
+    ),
+    child: LiveEmotePanel(
+      onChoose: onChooseEmote,
+      roomId: liveController.roomId,
+      onSendEmoticonUnique: (emote) {
+        onCustomPublish(
+          message: emote.emoticonUnique!,
+          dmType: 1,
+          emoticonOptions: '[object Object]',
+        );
+      },
+    ),
   );
 
-  List<Widget> buildInputView(ThemeData theme) {
-    return [
-      Padding(
-        padding: const EdgeInsets.only(
-          top: 12,
-          right: 15,
-          left: 15,
-          bottom: 10,
-        ),
-        child: Listener(
-          onPointerUp: (event) {
-            if (readOnly.value) {
-              updatePanelType(PanelType.keyboard);
-            }
-          },
-          child: Obx(
-            () => RichTextField(
+  Widget buildInputView() {
+    return Padding(
+      padding: const .only(left: 8, top: 2, right: 8),
+      child: Row(
+        children: [
+          Obx(
+            () {
+              final isEmoji = panelType.value == .emoji;
+              return iconButton(
+                tooltip: '表情',
+                onPressed: () => updatePanelType(isEmoji ? .keyboard : .emoji),
+                iconSize: 22,
+                icon: const Icon(Icons.emoji_emotions_outlined),
+                iconColor: isEmoji
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.onSurfaceVariant,
+              );
+            },
+          ),
+          ?medalBtn,
+          const SizedBox(width: 12),
+          Expanded(
+            child: RichTextField(
               key: key,
+              textInputAction: .send,
               controller: editController,
-              minLines: 1,
-              maxLines: 2,
               autofocus: false,
-              readOnly: readOnly.value,
               onChanged: onChanged,
               onSubmitted: onSubmitted,
               focusNode: focusNode,
@@ -120,33 +130,34 @@ class _ReplyPageState extends CommonRichTextPubPageState<LiveSendDmPanel> {
               // inputFormatters: [LengthLimitingTextInputFormatter(20)],
             ),
           ),
-        ),
-      ),
-      Divider(
-        height: 1,
-        color: theme.dividerColor.withValues(alpha: 0.1),
-      ),
-      Container(
-        height: 52,
-        padding: const .symmetric(horizontal: 12),
-        child: Row(
-          mainAxisAlignment: .spaceBetween,
-          children: [
-            emojiBtn,
-            Obx(
-              () => FilledButton.tonal(
-                onPressed: enablePublish.value ? onPublishThrottle : null,
-                style: FilledButton.styleFrom(
-                  visualDensity: .compact,
-                  padding: const .symmetric(horizontal: 20, vertical: 10),
-                ),
-                child: const Text('发送'),
-              ),
+          Obx(
+            () => enablePublish.value
+                ? iconButton(
+                    iconSize: 22,
+                    iconColor: theme.colorScheme.onSurfaceVariant,
+                    onPressed: () {
+                      editController.clear();
+                      enablePublish.value = false;
+                    },
+                    icon: const Icon(Icons.clear),
+                  )
+                : const SizedBox.shrink(),
+          ),
+          const SizedBox(width: 12),
+          Obx(
+            () => iconButton(
+              tooltip: '发送',
+              iconSize: 22,
+              iconColor: enablePublish.value
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.outline,
+              onPressed: enablePublish.value ? onPublishThrottle : null,
+              icon: const Icon(Icons.send),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
-    ];
+    );
   }
 
   @override
@@ -171,7 +182,7 @@ class _ReplyPageState extends CommonRichTextPubPageState<LiveSendDmPanel> {
       message = buffer.toString();
     }
     final res = await LiveHttp.sendLiveMsg(
-      roomId: liveRoomController.roomId,
+      roomId: liveController.roomId,
       msg: message,
       dmType: dmType,
       emoticonOptions: emoticonOptions,
@@ -181,7 +192,7 @@ class _ReplyPageState extends CommonRichTextPubPageState<LiveSendDmPanel> {
     if (res.isSuccess) {
       hasPub = true;
       Get.back();
-      liveRoomController
+      liveController
         ..savedDanmaku?.clear()
         ..savedDanmaku = null;
       SmartDialog.showToast('发送成功');
