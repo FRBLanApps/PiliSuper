@@ -38,6 +38,12 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get
 
+      # 项目依赖对 Flutter SDK / material_ui 的补丁（暴露 TabBarState、
+      # MediaQuery.isPortraitOf 等内部 API）。analyze 与 test 都要编译整个包，
+      # 不打补丁会报出大量与代码无关的错误。
+      - name: Apply project SDK patches
+        run: python3 tool/build/patch.py linux
+
       - name: Verify formatting
         shell: bash
         run: |
