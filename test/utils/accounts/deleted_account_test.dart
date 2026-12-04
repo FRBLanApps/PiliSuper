@@ -24,6 +24,10 @@ void main() {
     Hive.init(tempDir.path);
     GStorage.regAdapter();
     Accounts.account = await Hive.openBox<LoginAccount>('account');
+    // 写入 LoginAccount 时 buvid 会懒加载并回退到 Pref.buvid，
+    // 它依赖 setting / localCache 两个 box，这里一并打开。
+    GStorage.setting = await Hive.openBox('setting');
+    GStorage.localCache = await Hive.openBox('localCache');
   });
 
   setUp(() => Accounts.account.clear());
