@@ -1,6 +1,6 @@
 diff --git a/lib/pages/login/geetest/geetest_plugin.dart b/lib/pages/login/geetest/geetest_plugin.dart
 new file mode 100644
-index 000000000..2823c2188
+index 000000000..6817d9c85
 --- /dev/null
 +++ b/lib/pages/login/geetest/geetest_plugin.dart
 @@ -0,0 +1,110 @@
@@ -115,7 +115,7 @@ index 000000000..2823c2188
 +  }
 +}
 diff --git a/lib/pages/login/geetest/geetest_webview_dialog.dart b/lib/pages/login/geetest/geetest_webview_dialog.dart
-index 339f0fcda..41d953998 100644
+index d48bc5726..36c0899a3 100644
 --- a/lib/pages/login/geetest/geetest_webview_dialog.dart
 +++ b/lib/pages/login/geetest/geetest_webview_dialog.dart
 @@ -7,6 +7,7 @@ import 'package:PiliPlus/plugin/linux_webview.dart';
@@ -135,14 +135,12 @@ index 339f0fcda..41d953998 100644
        context: Get.context!,
        builder: (context) => GeetestWebviewDialog(gt, challenge),
 diff --git a/pubspec.yaml b/pubspec.yaml
-index 1ec95f9f1..e29e474e0 100644
+index 7ee54112b..d33026e6f 100644
 --- a/pubspec.yaml
 +++ b/pubspec.yaml
-@@ -34,6 +34,7 @@ dependencies:
+@@ -35,4 +35,5 @@ dependencies:
      sdk: flutter
    flutter_localizations:
      sdk: flutter
 +  gt3_flutter_plugin: ^0.1.0
  
-   android_file_picker: ^1.0.1
-   app_links: ^7.1.1
