@@ -18,7 +18,7 @@ import 'package:PiliPlus/pages/download/detail/widgets/export_sheet.dart';
 import 'package:PiliPlus/pages/download/detail/widgets/item.dart';
 import 'package:PiliPlus/pages/download/search/view.dart';
 import 'package:PiliPlus/services/download/download_service.dart';
-import 'package:PiliPlus/utils/cache_manager.dart';
+import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/grid.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
@@ -36,7 +36,8 @@ class DownloadNavBarPage extends StatefulWidget {
   State<DownloadNavBarPage> createState() => _DownloadNavBarPageState();
 }
 
-class _DownloadNavBarPageState extends State<DownloadNavBarPage> with GridMixin {
+class _DownloadNavBarPageState extends State<DownloadNavBarPage>
+    with GridMixin {
   final _downloadService = Get.find<DownloadService>();
   final _controller = Get.put(DownloadPageController());
   final _progress = ChangeNotifier();
@@ -120,8 +121,10 @@ class _DownloadNavBarPageState extends State<DownloadNavBarPage> with GridMixin 
               ),
             ),
             body: Padding(
-              padding:
-                  EdgeInsets.only(left: padding.left, right: padding.right),
+              padding: EdgeInsets.only(
+                left: padding.left,
+                right: padding.right,
+              ),
               child: CustomScrollView(
                 slivers: [
                   Obx(() {
@@ -134,8 +137,7 @@ class _DownloadNavBarPageState extends State<DownloadNavBarPage> with GridMixin 
                       return SliverMainAxisGroup(
                         slivers: [
                           SliverPadding(
-                            padding:
-                                const EdgeInsets.only(left: 12, bottom: 7),
+                            padding: const EdgeInsets.only(left: 12, bottom: 7),
                             sliver: const SliverToBoxAdapter(
                               child: Text('正在缓存'),
                             ),
@@ -166,10 +168,9 @@ class _DownloadNavBarPageState extends State<DownloadNavBarPage> with GridMixin 
                             padding: EdgeInsets.only(
                               left: 12,
                               bottom: 7,
-                              top:
-                                  _downloadService.waitDownloadQueue.isEmpty
-                                      ? 0
-                                      : 7,
+                              top: _downloadService.waitDownloadQueue.isEmpty
+                                  ? 0
+                                  : 7,
                             ),
                             sliver: const SliverToBoxAdapter(
                               child: Text('已缓存视频'),
@@ -196,13 +197,11 @@ class _DownloadNavBarPageState extends State<DownloadNavBarPage> with GridMixin 
                                     );
                                   },
                                   checked: item.checked,
-                                  onSelect: (_) =>
-                                      _controller.onSelect(item),
+                                  onSelect: (_) => _controller.onSelect(item),
                                   controller: _controller,
                                 );
                               }
-                              return _buildItem(
-                                  theme, item, enableMultiSelect);
+                              return _buildItem(theme, item, enableMultiSelect);
                             },
                             itemCount: _controller.pages.length,
                           ),
@@ -378,7 +377,7 @@ class _DownloadNavBarPageState extends State<DownloadNavBarPage> with GridMixin 
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          '${CacheManager.formatSize(pageInfo.entries.fold(0, (p, n) => p + n.totalBytes))}  ${first.ownerName ?? ""}',
+                          '${pageInfo.entries.fold(0, (p, n) => p + n.totalBytes).formatSize}  ${first.ownerName ?? ""}',
                           style: TextStyle(
                             fontSize: 12,
                             height: 1.6,

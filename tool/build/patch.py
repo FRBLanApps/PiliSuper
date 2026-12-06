@@ -34,6 +34,11 @@ COMMON_PATCHES = [
     "text_painter.patch",
     "sliver.patch",
     "refresh_indicator.patch",
+    # https://github.com/bggRGjQaUbCoE/PiliPlus/commit/2515ecfc8 opt image viewer gesture
+    "double_tap_gesture.patch",
+    # https://github.com/bggRGjQaUbCoE/PiliPlus/commit/68fbb1ff5 reduce rebuilds
+    # MediaQuery.isPortraitOf / isTabletOf / shortestSideOf, BuildContext.isTablet / isPortrait
+    "media_query.patch",
 ]
 
 ANDROID_PATCHES = [

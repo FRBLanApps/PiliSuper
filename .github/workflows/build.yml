@@ -331,7 +331,7 @@ jobs:
         with:
           channel: stable
           flutter-version-file: pubspec.yaml
-      
+
       - name: Rename project
         env:
           APP_NAME: ${{ inputs.app_name }}

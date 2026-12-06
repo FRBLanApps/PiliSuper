@@ -149,6 +149,10 @@ pili_release.json
 
 dist
 
+test*
+!/test/
+!/test/**
+
 # Python related
 __pycache__/
 .venv/

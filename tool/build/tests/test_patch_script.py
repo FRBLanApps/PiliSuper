@@ -38,6 +38,8 @@ class PatchTests(unittest.TestCase):
             "text_painter.patch",
             "sliver.patch",
             "refresh_indicator.patch",
+            "double_tap_gesture.patch",
+            "media_query.patch",
         ]
 
         # When
@@ -64,10 +66,15 @@ class PatchTests(unittest.TestCase):
         )
 
     def test_common_patch_set_includes_material_dependencies(self):
-        self.assertEqual(
-            patch_script.COMMON_PATCHES[-3:],
-            ["text_painter.patch", "sliver.patch", "refresh_indicator.patch"],
-        )
+        # material_ui 补丁依赖这几个 SDK 补丁先打上；只要求存在且相对有序，
+        # 不要求它们是列表末尾（上游会继续往 COMMON_PATCHES 追加新补丁）。
+        material_dependencies = [
+            "text_painter.patch",
+            "sliver.patch",
+            "refresh_indicator.patch",
+        ]
+        positions = [patch_script.COMMON_PATCHES.index(p) for p in material_dependencies]
+        self.assertEqual(positions, sorted(positions))
 
     def test_sdk_patch_plan_matches_platform_reset_rules(self):
         self.assertTrue(patch_script.should_reset_flutter_sdk("android"))
@@ -119,6 +126,33 @@ class PatchTests(unittest.TestCase):
 
         # Then
         self.assertEqual(missing, [])
+
+    def test_ios_project_patches_apply_cleanly_to_project_tree(self):
+        # 这两个补丁修改的是项目自身的 pubspec.yaml / Dart 源码，依赖上下文行；
+        # 上游合并或依赖升级后容易失效（曾因 android_file_picker 版本号变化导致
+        # iOS 构建在 "Apply Patches" 步骤失败），因此在 CI 中提前校验。
+        # Given
+        project_root = BUILD_ROOT.parents[1]
+        patch_dir = BUILD_ROOT.parent / "patches"
+        failures = {}
+
+        # When
+        for name in patch_script.IOS_PROJECT_PATCHES:
+            patch_file = patch_dir / name
+            for mode in ([], ["--reverse"]):
+                result = subprocess.run(
+                    ["git", "apply", *mode, "--check", str(patch_file), "--ignore-whitespace"],
+                    cwd=project_root,
+                    capture_output=True,
+                    text=True,
+                )
+                if result.returncode == 0:
+                    break
+            else:
+                failures[name] = result.stderr.strip()
+
+        # Then
+        self.assertEqual(failures, {})
 
     def test_material_ui_patch_sets_are_platform_specific(self):
         self.assertEqual(

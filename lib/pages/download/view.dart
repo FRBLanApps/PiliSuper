@@ -18,7 +18,7 @@ import 'package:PiliPlus/pages/download/detail/widgets/export_sheet.dart';
 import 'package:PiliPlus/pages/download/detail/widgets/item.dart';
 import 'package:PiliPlus/pages/download/search/view.dart';
 import 'package:PiliPlus/services/download/download_service.dart';
-import 'package:PiliPlus/utils/cache_manager.dart';
+import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/grid.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
@@ -61,62 +61,62 @@ class _DownloadPageState extends State<DownloadPage> with GridMixin {
         },
         child: SimpleScaffold(
           appBar: MultiSelectAppBarWidget(
-                ctr: _controller,
-                actions: [
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    onPressed: () async {
-                      final future = [
-                        for (final page in _controller.allChecked)
-                          for (final e in page.entries)
-                            _downloadService.downloadDanmaku(
-                              entry: e,
-                              isUpdate: true,
-                            ),
-                      ];
-                      _controller.handleSelect();
-                      final res = await Future.wait(future);
-                      if (res.every((e) => e)) {
-                        SmartDialog.showToast('更新成功');
-                      } else {
-                        SmartDialog.showToast('更新失败');
-                      }
-                    },
-                    child: Text(
-                      '更新',
-                      style: TextStyle(color: theme.colorScheme.onSurface),
-                    ),
-                  ),
-                ],
-                child: AppBar(
-                  title: const Text('离线缓存'),
-                  actions: [
-                    IconButton(
-                      tooltip: '搜索',
-                      onPressed: () async {
-                        await _downloadService.waitForInitialization;
-                        if (!mounted) return;
-                        Get.to(DownloadSearchPage(progress: _progress));
-                      },
-                      icon: const Icon(Icons.search),
-                    ),
-                    IconButton(
-                      tooltip: '多选',
-                      onPressed: () {
-                        if (enableMultiSelect) {
-                          _controller.handleSelect();
-                        } else {
-                          _controller.enableMultiSelect.value = true;
-                        }
-                      },
-                      icon: const Icon(Icons.edit_note),
-                    ),
-                    const SizedBox(width: 6),
-                  ],
+            ctr: _controller,
+            actions: [
+              TextButton(
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                ),
+                onPressed: () async {
+                  final future = [
+                    for (final page in _controller.allChecked)
+                      for (final e in page.entries)
+                        _downloadService.downloadDanmaku(
+                          entry: e,
+                          isUpdate: true,
+                        ),
+                  ];
+                  _controller.handleSelect();
+                  final res = await Future.wait(future);
+                  if (res.every((e) => e)) {
+                    SmartDialog.showToast('更新成功');
+                  } else {
+                    SmartDialog.showToast('更新失败');
+                  }
+                },
+                child: Text(
+                  '更新',
+                  style: TextStyle(color: theme.colorScheme.onSurface),
                 ),
               ),
+            ],
+            child: AppBar(
+              title: const Text('离线缓存'),
+              actions: [
+                IconButton(
+                  tooltip: '搜索',
+                  onPressed: () async {
+                    await _downloadService.waitForInitialization;
+                    if (!mounted) return;
+                    Get.to(DownloadSearchPage(progress: _progress));
+                  },
+                  icon: const Icon(Icons.search),
+                ),
+                IconButton(
+                  tooltip: '多选',
+                  onPressed: () {
+                    if (enableMultiSelect) {
+                      _controller.handleSelect();
+                    } else {
+                      _controller.enableMultiSelect.value = true;
+                    }
+                  },
+                  icon: const Icon(Icons.edit_note),
+                ),
+                const SizedBox(width: 6),
+              ],
+            ),
+          ),
           body: Padding(
             padding: EdgeInsets.only(left: padding.left, right: padding.right),
             child: CustomScrollView(
@@ -372,7 +372,7 @@ class _DownloadPageState extends State<DownloadPage> with GridMixin {
                       mainAxisAlignment: .spaceBetween,
                       children: [
                         Text(
-                          '${CacheManager.formatSize(pageInfo.entries.fold(0, (p, n) => p + n.totalBytes))}  ${first.ownerName ?? ""}',
+                          '${pageInfo.entries.fold(0, (p, n) => p + n.totalBytes).formatSize}  ${first.ownerName ?? ""}',
                           style: TextStyle(
                             fontSize: 12,
                             height: 1.6,
